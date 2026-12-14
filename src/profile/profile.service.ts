@@ -40,50 +40,37 @@ export class ProfileService {
 
   async createProfileWithUser(dto: CreateProfileWithUserDto): Promise<Profile> {
     const { email, name, phone, age, description } = dto;
-    return this.prismaService.$transaction(async (tx) => {
-      const user = await tx.user.findUnique({ where: { email }, include: { profile: true } });
-      if (user && !user.profile) {
-        return tx.profile.create({
-          data: {
-            name,
-            phone,
-            age,
-            description,
-            user: {
-              connect: {
-                id: user.id,
-              },
-            },
-          },
-        });
-      }
 
-      if (!user) {
-        const createdUser = await tx.user.create({
-          data: {
-            email,
-            profile: {
+    try {
+      return await this.prismaService.profile.create({
+        data: {
+          name,
+          phone,
+          age,
+          description,
+          user: {
+            connectOrCreate: {
+              where: { email },
               create: {
-                name,
-                phone,
-                age,
-                description,
+                email,
               },
             },
           },
-          select: {
-            profile: true,
-          },
-        });
-
-        if (createdUser.profile !== null) {
-          return createdUser.profile;
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (error.code) {
+          case "P2002":
+          case "P2014":
+            throw new ConflictException("Профиль с таким userId уже создан");
+          case "P2025":
+            throw new NotFoundException("Пользователя с таким id не существует");
         }
-
-        throw new NotFoundException("");
       }
-
-      throw new ConflictException("Профиль уже существует");
-    });
+      throw error;
+    }
   }
+
+  async upsertProfile() {}
 }
