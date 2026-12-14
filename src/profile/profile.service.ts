@@ -3,6 +3,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { CreateProfileDto } from "./dto/create-profile.dto.js";
 import { Prisma, Profile } from "../generated/prisma/client.js";
 import { CreateProfileWithUserDto } from "./dto/create-profile-with-user.dto.js";
+import { UpsertProfileDto } from "./dto/upsert-profile.dto.js";
 
 @Injectable()
 export class ProfileService {
@@ -72,5 +73,25 @@ export class ProfileService {
     }
   }
 
-  async upsertProfile() {}
+  async upsertProfile(dto: UpsertProfileDto): Promise<Profile> {
+    const { name, phone, age, description, userId } = dto;
+    try {
+      return await this.prismaService.profile.upsert({
+        where: { userId },
+        create: { name, phone, age, description, user: { connect: { id: userId } } },
+        update: { name, phone, age, description },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (error.code) {
+          case "P2002":
+          case "P2014":
+            throw new ConflictException("Профиль с таким userId уже создан");
+          case "P2025":
+            throw new NotFoundException("Пользователя с таким id не существует");
+        }
+      }
+      throw error;
+    }
+  }
 }
