@@ -16,15 +16,17 @@ import type { OrderPublic } from "./types/order-public.types.js";
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
-  @Post("create")
+  @Post()
   @HttpCode(HttpStatus.CREATED)
   async createOrder(@Body() body: CreateOrderDto): Promise<OrderPublic> {
     return this.orderService.createOrder(body);
   }
 
-  @Get(":id")
+  @Get("customer/:customerId")
   @HttpCode(HttpStatus.OK)
-  async getCustomerOrders(@Param("id", ParseUUIDPipe) id: string): Promise<OrderPublic[]> {
-    return this.orderService.getCustomerOrders(id);
+  async getCustomerOrders(
+    @Param("customerId", ParseUUIDPipe) customerId: string,
+  ): Promise<OrderPublic[]> {
+    return this.orderService.getCustomerOrders(customerId);
   }
 }
