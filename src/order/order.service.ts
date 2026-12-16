@@ -1,9 +1,8 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { CreateOrderDto } from "./dto/create-order.dto.js";
-import { Order, Prisma } from "../generated/prisma/client.js";
-
-export type OrderPublic = Prisma.OrderGetPayload<{ include: { products: true; customer: true } }>;
+import { Prisma } from "../generated/prisma/client.js";
+import type { OrderPublic } from "./types/order-public.types.js";
 
 @Injectable()
 export class OrderService {
