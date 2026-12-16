@@ -44,4 +44,18 @@ export class OrderService {
       throw error;
     }
   }
+
+  async getCustomerOrders(customerId: string): Promise<OrderPublic[]> {
+    return this.prismaService.order.findMany({
+      where: { customerId },
+      orderBy: {
+        createdAt: "desc",
+      },
+
+      include: {
+        customer: true,
+        products: true,
+      },
+    });
+  }
 }
