@@ -58,4 +58,11 @@ export class OrderService {
       },
     });
   }
+
+  async removeProductFromOrder(productId: string, orderId: string) {
+    return this.prismaService.order.update({
+      where: { id: orderId },
+      data: { products: { disconnect: { id: productId } } },
+    });
+  }
 }
