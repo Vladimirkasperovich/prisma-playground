@@ -1,4 +1,47 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service.js";
+import { CreateProductDto } from "./dto/create-product.dto.js";
+import { Prisma, Product } from "../generated/prisma/client.js";
 
 @Injectable()
-export class ProductService {}
+export class ProductService {
+  constructor(private readonly prismaService: PrismaService) {}
+
+  async createProduct(dto: CreateProductDto): Promise<Product> {
+    const { title, price, description, quantity, sku, categoryId } = dto;
+    try {
+      return await this.prismaService.product.create({
+        data: {
+          title,
+          price,
+          description,
+          quantity,
+          sku,
+          category: {
+            connect: {
+              id: categoryId,
+            },
+          },
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (error.code) {
+          case "P2000":
+            throw new BadRequestException("Title не должен превышать 150 символов");
+          case "P2002":
+            throw new ConflictException("Запись с таким sku уже существует");
+          case "P2003":
+          case "P2025":
+            throw new NotFoundException("Категория с указанным ID не найдена");
+        }
+      }
+      throw error;
+    }
+  }
+}
