@@ -7,6 +7,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service.js";
 import { CreateProductDto } from "./dto/create-product.dto.js";
 import { Prisma, Product } from "../generated/prisma/client.js";
+import type { ProductWithCategory } from "./types/product-with-category.types.js";
 
 @Injectable()
 export class ProductService {
@@ -43,5 +44,9 @@ export class ProductService {
       }
       throw error;
     }
+  }
+
+  async findAllProducts(): Promise<ProductWithCategory[]> {
+    return this.prismaService.product.findMany({ include: { category: true } });
   }
 }
