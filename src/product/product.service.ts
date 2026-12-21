@@ -8,6 +8,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { CreateProductDto } from "./dto/create-product.dto.js";
 import { Prisma, Product } from "../generated/prisma/client.js";
 import type { ProductWithCategory } from "./types/product-with-category.types.js";
+import { UpdateProductDto } from "./dto/update-product.dto.js";
 
 @Injectable()
 export class ProductService {
@@ -48,5 +49,49 @@ export class ProductService {
 
   async findAllProducts(): Promise<ProductWithCategory[]> {
     return this.prismaService.product.findMany({ include: { category: true } });
+  }
+
+  async updateProduct(productId: string, dto: UpdateProductDto): Promise<ProductWithCategory> {
+    try {
+      return await this.prismaService.product.update({
+        where: { id: productId },
+        data: dto,
+        include: {
+          category: true,
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (error.code) {
+          case "P2000":
+            throw new BadRequestException("Превышена допустимая длина поля");
+          case "P2002":
+            throw new ConflictException("Запись с таким уникальным значением уже существует");
+          case "P2003":
+            throw new NotFoundException("Категория с указанным ID не найдена");
+          case "P2025":
+            throw new NotFoundException("Продукт с указанным ID не найден");
+        }
+      }
+      throw error;
+    }
+  }
+
+  async deleteProduct(productId: string): Promise<void> {
+    try {
+      await this.prismaService.product.delete({ where: { id: productId } });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (error.code) {
+          case "P2025":
+            throw new NotFoundException("Продукт с указанным ID не найден");
+          case "P2003":
+            throw new ConflictException(
+              "Невозможно удалить продукт, он используется в других записях",
+            );
+        }
+      }
+      throw error;
+    }
   }
 }
