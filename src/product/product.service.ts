@@ -142,4 +142,13 @@ export class ProductService {
       throw error;
     }
   }
+
+  async activateInStockProducts(): Promise<number> {
+    const result = await this.prismaService.product.updateMany({
+      where: { isActive: false, quantity: { gt: 0 } },
+      data: { isActive: true },
+    });
+
+    return result.count;
+  }
 }
