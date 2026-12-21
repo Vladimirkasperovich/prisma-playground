@@ -170,4 +170,25 @@ export class ProductService {
       },
     });
   }
+
+  async findProductsByPriceRange(
+    minPrice: number,
+    maxPrice: number,
+  ): Promise<ProductWithCategory[]> {
+    if (minPrice > maxPrice) {
+      throw new BadRequestException("Минимальная цена не может превышать максимальную");
+    }
+    return this.prismaService.product.findMany({
+      where: {
+        isActive: true,
+        price: {
+          gte: minPrice,
+          lte: maxPrice,
+        },
+      },
+      include: {
+        category: true,
+      },
+    });
+  }
 }
