@@ -94,4 +94,17 @@ export class ProductService {
       throw error;
     }
   }
+
+  async deleteProductsByCategory(categoryId: string): Promise<number> {
+    const result = await this.prismaService.product.deleteMany({ where: { categoryId } });
+    return result.count;
+  }
+
+  async deleteOutOfStockProducts(): Promise<number> {
+    const result = await this.prismaService.product.deleteMany({
+      where: { quantity: { equals: 0 } },
+    });
+
+    return result.count;
+  }
 }
