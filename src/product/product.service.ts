@@ -151,4 +151,23 @@ export class ProductService {
 
     return result.count;
   }
+
+  async searchProducts(search: string): Promise<ProductWithCategory[]> {
+    const trimmedSearch = search.trim();
+
+    if (trimmedSearch === "") return [];
+
+    return this.prismaService.product.findMany({
+      where: {
+        isActive: true,
+        title: {
+          contains: trimmedSearch,
+          mode: "insensitive",
+        },
+      },
+      include: {
+        category: true,
+      },
+    });
+  }
 }
