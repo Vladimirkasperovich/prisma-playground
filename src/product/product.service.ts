@@ -48,7 +48,10 @@ export class ProductService {
   }
 
   async findAllProducts(): Promise<ProductWithCategory[]> {
-    return this.prismaService.product.findMany({ include: { category: true } });
+    return this.prismaService.product.findMany({
+      where: { isActive: true },
+      include: { category: true },
+    });
   }
 
   async updateProduct(productId: string, dto: UpdateProductDto): Promise<ProductWithCategory> {
@@ -106,5 +109,21 @@ export class ProductService {
     });
 
     return result.count;
+  }
+
+  async deactivateProduct(productId: string): Promise<void> {
+    try {
+      await this.prismaService.product.update({
+        where: { id: productId },
+        data: { isActive: false },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === "P2025") {
+          throw new NotFoundException("Продукт с указанным ID не найден");
+        }
+      }
+      throw error;
+    }
   }
 }
