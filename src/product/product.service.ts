@@ -114,13 +114,29 @@ export class ProductService {
   async deactivateProduct(productId: string): Promise<void> {
     try {
       await this.prismaService.product.update({
-        where: { id: productId },
+        where: { id: productId, isActive: true },
         data: { isActive: false },
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === "P2025") {
-          throw new NotFoundException("Продукт с указанным ID не найден");
+          throw new NotFoundException("Продукт не найден или уже неактивен");
+        }
+      }
+      throw error;
+    }
+  }
+
+  async activateProduct(productId: string): Promise<void> {
+    try {
+      await this.prismaService.product.update({
+        where: { id: productId, isActive: false },
+        data: { isActive: true },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === "P2025") {
+          throw new NotFoundException("Продукт не найден или уже активен");
         }
       }
       throw error;
